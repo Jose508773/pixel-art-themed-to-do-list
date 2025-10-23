@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel To-Do List</title>
+    <!-- 1. Import Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Import Google Font for pixel art style -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    
+    <!-- 3. Import Tone.js for 8-bit sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.min.js"></script>
+
+    <!-- 4. Custom CSS for the pixel art theme -->
+    <style>
+        /* Apply the pixel font to the entire page */
+        body {
+            font-family: 'VT323', monospace;
+            /* A darker, more retro background color */
+            background-color: #2c2c2c;
+        }
+
+        /* Custom class for the main container */
+        .pixel-container {
+            /* A classic "computer beige" background */
+            background-color: #e0e0e0;
+            border: 4px solid #000000;
+            /* This box-shadow creates the 3D pixel effect */
+            box-shadow: 6px 6px 0px 0px #000000;
+            position: relative; /* For modal positioning */
+        }
+
+        /* Blinking cursor effect for the title */
+        h1 > span::after {
+            content: '_';
+            animation: blink 1s step-end infinite;
+            font-weight: bold;
+            margin-left: 0.25rem; /* 4px */
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Custom class for pixel-style buttons */
+        .pixel-button {
+            border: 3px solid #000000;
+            box-shadow: 3px 3px 0px 0px #000000;
+            transition: all 0.05s ease-in-out;
+            /* Make text uppercase for retro feel */
+            text-transform: uppercase;
+            font-size: 1.25rem; /* 20px */
+            line-height: 1.75rem; /* 28px */
+            padding-left: 1rem; /* 16px */
+            padding-right: 1rem; /* 16px */
+            padding-top: 0.25rem; /* 4px */
+            padding-bottom: 0.25rem; /* 4px */
+            cursor: pointer;
+        }
+        
+        /* New style for disabled buttons */
+        .pixel-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: 0px 0px 0px 0px #000000;
+            transform: translate(3px, 3px);
+        }
+
+        /* Button press effect */
+        .pixel-button:active:not(:disabled) {
+            box-shadow: 0px 0px 0px 0px #000000;
+            transform: translate(3px, 3px);
+        }
+
+        /* Custom class for pixel-style input fields */
+        .pixel-input {
+            border: 3px solid #000000;
+            font-size: 1.25rem; /* 20px */
+            line-height: 1.75rem; /* 28px */
+            /* Remove default browser appearance */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            border-radius: 0; /* No rounded corners */
+        }
+        
+        .pixel-input:focus {
+            outline: none;
+            /* Add a retro green glow on focus to match the list */
+            box-shadow: 0 0 0 3px #34d399; /* emerald-400 */
+        }
+        
+        /* Style for the task list container */
+        #taskListContainer {
+            background-color: #d0f0d0; /* Pale monitor-green */
+            position: relative; /* For empty message */
+            min-height: 100px;
+        }
+
+        /* Style for each to-do item */
+        .pixel-item {
+            font-size: 1.5rem; /* 24px */
+            line-height: 2rem; /* 32px */
+            /* New pixelated divider */
+            border-bottom: 2px dashed #a0a0a0;
+            word-break: break-all;
+            /* Add flex to align the new arrow pseudo-element */
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Add a retro selector arrow before each item */
+        .pixel-item::before {
+            content: '►';
+            color: #4a4a4a; /* Dark gray */
+            margin-right: 0.75rem; /* 12px */
+            flex-shrink: 0;
+        }
+        
+        /* Remove border from the last item */
+        .pixel-item:last-child {
+            border-bottom: none;
+        }
+
+        /* --- New Completed Task Styles --- */
+        .pixel-item.completed span {
+            text-decoration: line-through;
+            color: #7a7a7a;
+        }
+
+        .pixel-item.completed::before {
+            content: '✔'; /* Checkmark */
+            color: #22c55e; /* green-500 */
+        }
+
+        .pixel-item span {
+            cursor: pointer; /* To show it's clickable */
+        }
+
+        /* --- New Edit Input Style --- */
+        .pixel-edit-input {
+            border: 2px solid #3b82f6; /* blue-500 */
+            font-family: 'VT323', monospace;
+            font-size: 1.5rem; /* 24px */
+            line-height: 2rem; /* 32px */
+            background-color: #eff6ff; /* blue-50 */
+            width: 100%;
+            outline: none;
+        }
+
+        /* Base style for list item buttons */
+        .pixel-list-btn {
+            font-size: 1.25rem; /* 20px */
+            font-weight: bold;
+            color: white;
+            border: 2px solid #000000;
+            box-shadow: 2px 2px 0px 0px #000000;
+            padding: 0 0.5rem; /* 0 8px */
+            line-height: 1.5rem; /* 24px */
+            transition: all 0.05s ease-in-out;
+            flex-shrink: 0;
+            margin-left: 0.5rem; /* 8px */
+            cursor: pointer;
+        }
+        
+        .pixel-list-btn:hover:not(:disabled) {
+             filter: brightness(110%);
+        }
+        
+        .pixel-list-btn:active:not(:disabled) {
+            transform: translate(2px, 2px); /* Match shadow size */
+            box-shadow: 0px 0px 0px 0px #000;
+        }
+
+        .pixel-list-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: 0px 0px 0px 0px #000000;
+            transform: translate(2px, 2px);
+        }
+
+        /* Custom delete button for list items */
+        .pixel-delete-btn {
+            background-color: #ef4444; /* red-500 */
+        }
+        .pixel-delete-btn:hover:not(:disabled) {
+            background-color: #dc2626; /* red-600 */
+        }
+        
+        
+        /* --- New Empty List Message Style --- */
+        .empty-message {
+            display: none; /* Hidden by default */
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.75rem; /* 28px */
+            color: #5a5a5a;
+            text-align: center;
+        }
+        
+        /* --- New Modal Styles --- */
+        .pixel-modal-overlay {
+            display: none; /* Hidden by default */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 10;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .pixel-modal-box {
+            background-color: #e0e0e0;
+            border: 4px solid #000000;
+            box-shadow: 6px 6px 0px 0px #000000;
+            padding: 2rem;
+            text-align: center;
+            min-width: 300px;
+        }
+
+        .pixel-modal-text {
+            font-size: 1.75rem; /* 28px */
+            color: #000;
+            margin-bottom: 1.5rem;
+        }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main To-Do List Container -->
+    <div class="pixel-container w-full max-w-lg p-6">
+        
+        <!-- Header - Add flex for cursor alignment -->
+        <h1 class="text-4xl md:text-5xl text-center text-black mb-6 flex items-center justify-center">
+            <span>PIXEL TO-DO</span>
+        </h1>
+
+        <!-- Input Form -->
+        <div class="flex space-x-3 mb-6">
+            <input 
+                type="text" 
+                id="taskInput" 
+                class="pixel-input w-full p-2 text-black bg-white" 
+                placeholder="New task..."
+            >
+            <button id="addTaskBtn" class="pixel-button bg-blue-500 hover:bg-blue-400 text-white flex-shrink-0">
+                Add
+            </button>
+        </div>
+
+        <!-- Task List -->
+        <div id="taskListContainer" class="bg-white p-4 border-4 border-black">
+            <ul id="taskList">
+                <!-- Tasks will be added here by JavaScript -->
+            </ul>
+            <!-- New Empty List Message -->
+            <div id="emptyListMessage" class_A="empty-message" style="display: none;">
+                NO TASKS.<br>LEVEL COMPLETE!
+            </div>
+        </div>
+        
+        <!-- New Clear Buttons -->
+        <div class="flex justify-between mt-6">
+             <button id="clearCompletedBtn" class="pixel-button bg-yellow-500 hover:bg-yellow-400 text-black flex-shrink-0">
+                Clear Done
+            </button>
+            <button id="clearAllBtn" class="pixel-button bg-red-500 hover:bg-red-400 text-white flex-shrink-0">
+                Clear All
+            </button>
+        </div>
+    </div>
+    
+    <!-- New Confirmation Modal -->
+    <div id="pixelModal" class="pixel-modal-overlay">
+        <div class="pixel-modal-box">
+            <div id="modalText" class="pixel-modal-text">DELETE TASK?</div>
+            <!-- New container for modal buttons -->
+            <div id="modalButtons" class="flex justify-center space-x-4">
+                <button id="modalYes" class="pixel-button bg-green-500 hover:bg-green-400 text-white">YES</button>
+                <button id="modalNo" class="pixel-button bg-gray-500 hover:bg-gray-400 text-white">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === DOM Elements ===
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const emptyListMessage = document.getElementById('emptyListMessage');
+        const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        
+        // Modal Elements
+        const pixelModal = document.getElementById('pixelModal');
+        const modalText = document.getElementById('modalText');
+        const modalButtons = document.getElementById('modalButtons'); // New
+        const modalYes = document.getElementById('modalYes');
+        const modalNo = document.getElementById('modalNo');
+
+        // === 8-Bit Sound Synths (using Tone.js) ===
+        let addSound = null;
+        let deleteSound = null;
+        let audioStarted = false;
+        let currentConfirmCallback = null;
+
+        // === Core Functions ===
+
+        // Function to start audio (browsers require user interaction)
+        async function startAudio() {
+            if (typeof Tone === 'undefined') {
+                console.error("Tone.js library not loaded. Audio will be disabled.");
+                audioStarted = true; // Set to true to prevent retries
+                return;
+            }
+
+            if (!audioStarted) {
+                try {
+                    await Tone.start();
+                    audioStarted = true;
+                    
+                    addSound = new Tone.Synth({
+                        oscillator: { type: 'square' },
+                        envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.1 }
+                    }).toDestination();
+                    
+                    deleteSound = new Tone.NoiseSynth({
+                        noise: { type: 'white' },
+                        envelope: { attack: 0.005, decay: 0.1, sustain: 0 }
+                    }).toDestination();
+                } catch (e) {
+                    console.error("Error starting Tone.js audio context:", e);
+                    audioStarted = true; // Prevent retries even on error
+                }
+            }
+        }
+
+        // --- NEW: Function to create a task list item element ---
+        function createTaskListItem(taskText) {
+            const li = document.createElement('li');
+            li.className = 'pixel-item flex justify-between items-center py-3';
+
+            const taskSpan = document.createElement('span');
+            taskSpan.className = 'text-black w-full'; // Give span full width
+            taskSpan.textContent = taskText;
+            taskSpan.addEventListener('click', () => toggleComplete(taskSpan, li));
+            taskSpan.addEventListener('dblclick', () => editTask(taskSpan));
+
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'pixel-list-btn pixel-delete-btn';
+            deleteBtn.innerHTML = 'X';
+            deleteBtn.addEventListener('click', () => {
+                showModal("DELETE THIS TASK?", () => {
+                    deleteTask(li);
+                });
+            });
+
+            const buttonWrapper = document.createElement('div');
+            buttonWrapper.className = 'flex';
+            buttonWrapper.appendChild(deleteBtn);
+            
+            li.appendChild(taskSpan);
+            li.appendChild(buttonWrapper);
+            
+            return li;
+        }
+
+        // --- Function to add a new task ---
+        function addTask() {
+            startAudio().then(() => {
+                const taskText = taskInput.value.trim();
+                if (taskText === "") return;
+                
+                if (addSound) {
+                    addSound.triggerAttackRelease("C5", "8n"); // Play add sound
+                }
+
+                const li = createTaskListItem(taskText); // Use the new factory function
+                taskList.appendChild(li);
+                taskInput.value = "";
+                
+                updateEmptyState();
+            });
+        }
+        
+
+        // --- Function to delete a task item ---
+        function deleteTask(taskItem) {
+            taskList.removeChild(taskItem);
+            
+            if (deleteSound) {
+                deleteSound.triggerAttackRelease("0.1"); // Play delete sound
+            }
+            updateEmptyState();
+        }
+
+        // --- New: Function to toggle task completion ---
+        function toggleComplete(taskSpan, li) {
+            li.classList.toggle('completed');
+        }
+
+        // --- New: Function to edit a task ---
+        function editTask(taskSpan) {
+            const oldText = taskSpan.textContent;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldText;
+            input.className = 'pixel-edit-input';
+            
+            // Hide span, replace with input
+            taskSpan.style.display = 'none';
+            taskSpan.parentNode.insertBefore(input, taskSpan);
+            input.focus();
+
+            // Save function
+            function saveEdit() {
+                const newText = input.value.trim();
+                taskSpan.textContent = newText || oldText; // Revert if empty
+                input.remove();
+                taskSpan.style.display = ''; // Show span again
+            }
+
+            // Save on blur (click away)
+            input.addEventListener('blur', saveEdit);
+            
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    saveEdit();
+                }
+            });
+        }
+
+        // --- New: Function to update the empty list message ---
+        function updateEmptyState() {
+            if (taskList.children.length === 0) {
+                emptyListMessage.style.display = 'none'; // Always hide
+            } else {
+                emptyListMessage.style.display = 'none'; // Always hide
+            }
+        }
+
+        // --- Modified: Modal Functions ---
+        function showModal(text, onConfirm, isLoading = false) {
+            startAudio(); // Ensure audio is ready
+            modalText.textContent = text;
+            currentConfirmCallback = onConfirm;
+            
+            if (isLoading) {
+                modalButtons.style.display = 'none'; // Hide Yes/No buttons
+            } else {
+                modalButtons.style.display = 'flex'; // Show Yes/No buttons
+            }
+            
+            pixelModal.style.display = 'flex';
+        }
+
+        function hideModal() {
+            pixelModal.style.display = 'none';
+            currentConfirmCallback = null;
+            // Always reset buttons to be visible when modal is hidden
+            modalButtons.style.display = 'flex';
+        }
+
+        // === Event Listeners ===
+        addTaskBtn.addEventListener('click', addTask);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+        
+        // Modal Button Listeners
+        modalNo.addEventListener('click', hideModal);
+        modalYes.addEventListener('click', () => {
+            if (currentConfirmCallback) {
+                currentConfirmCallback();
+            }
+            hideModal();
+        });
+
+        // Clear Button Listeners
+        clearCompletedBtn.addEventListener('click', () => {
+            const completedTasks = document.querySelectorAll('.pixel-item.completed');
+            if (completedTasks.length > 0) {
+                showModal("CLEAR ALL COMPLETED?", () => {
+                    completedTasks.forEach(task => deleteTask(task));
+                });
+            }
+        });
+
+        clearAllBtn.addEventListener('click', () => {
+            if (taskList.children.length > 0) {
+                showModal("DELETE ALL TASKS?", () => {
+                    taskList.innerHTML = '';
+                    if (deleteSound) {
+                        deleteSound.triggerAttackRelease("0.1");
+                    }
+                    updateEmptyState();
+                });
+            }
+        });
+
+
+        // --- Initial Check ---
+        updateEmptyState(); // Check empty state on page load
+    </script>
+
+</body>
+</html>

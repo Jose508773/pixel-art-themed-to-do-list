@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel To-Do List</title>
+    <!-- 1. Import Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Import Google Font for pixel art style -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+
+    <!-- 3. Custom CSS for the pixel art theme -->
+    <style>
+        /* Apply the pixel font to the entire page */
+        body {
+            font-family: 'VT323', monospace;
+            /* A darker, more retro background color */
+            background-color: #2c2c2c;
+        }
+
+        /* Custom class for the main container */
+        .pixel-container {
+            /* A classic "computer beige" background */
+            background-color: #e0e0e0;
+            border: 4px solid #000000;
+            /* This box-shadow creates the 3D pixel effect */
+            box-shadow: 6px 6px 0px 0px #000000;
+        }
+
+        /* Blinking cursor effect for the title */
+        h1 > span::after {
+            content: '_';
+            animation: blink 1s step-end infinite;
+            font-weight: bold;
+            margin-left: 0.25rem; /* 4px */
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Custom class for pixel-style buttons */
+        .pixel-button {
+            border: 3px solid #000000;
+            box-shadow: 3px 3px 0px 0px #000000;
+            transition: all 0.05s ease-in-out;
+            /* Make text uppercase for retro feel */
+            text-transform: uppercase;
+            font-size: 1.25rem; /* 20px */
+            line-height: 1.75rem; /* 28px */
+            padding-left: 1rem; /* 16px */
+            padding-right: 1rem; /* 16px */
+            padding-top: 0.25rem; /* 4px */
+            padding-bottom: 0.25rem; /* 4px */
+        }
+
+        /* Button press effect */
+        .pixel-button:active {
+            box-shadow: 0px 0px 0px 0px #000000;
+            transform: translate(3px, 3px);
+        }
+
+        /* Custom class for pixel-style input fields */
+        .pixel-input {
+            border: 3px solid #000000;
+            font-size: 1.25rem; /* 20px */
+            line-height: 1.75rem; /* 28px */
+            /* Remove default browser appearance */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            border-radius: 0; /* No rounded corners */
+        }
+        
+        .pixel-input:focus {
+            outline: none;
+            /* Add a retro green glow on focus to match the list */
+            box-shadow: 0 0 0 3px #34d399; /* emerald-400 */
+        }
+        
+        /* Style for the task list container */
+        #taskListContainer {
+            background-color: #d0f0d0; /* Pale monitor-green */
+        }
+
+        /* Style for each to-do item */
+        .pixel-item {
+            font-size: 1.5rem; /* 24px */
+            line-height: 2rem; /* 32px */
+            border-bottom: 2px solid #a0a0a0;
+            word-break: break-all;
+            /* Add flex to align the new arrow pseudo-element */
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Add a retro selector arrow before each item */
+        .pixel-item::before {
+            content: '►';
+            color: #4a4a4a; /* Dark gray */
+            margin-right: 0.75rem; /* 12px */
+            flex-shrink: 0;
+        }
+        
+        /* Remove border from the last item */
+        .pixel-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Custom delete button for list items */
+        .pixel-delete-btn {
+            font-size: 1.25rem; /* 20px */
+            font-weight: bold;
+            color: white;
+            background-color: #ef4444; /* red-500 */
+            border: 2px solid #000000;
+            box-shadow: 2px 2px 0px 0px #000000;
+            padding: 0 0.5rem; /* 0 8px */
+            line-height: 1.5rem; /* 24px */
+            transition: all 0.05s ease-in-out;
+            flex-shrink: 0;
+            margin-left: 0.75rem; /* 12px */
+        }
+        
+        .pixel-delete-btn:hover {
+            background-color: #dc2626; /* red-600 */
+            color: white; /* Keep text white */
+        }
+        
+        .pixel-delete-btn:active {
+            transform: translate(2px, 2px); /* Match shadow size */
+            box-shadow: 0px 0px 0px 0px #000;
+        }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main To-Do List Container -->
+    <div class="pixel-container w-full max-w-lg p-6">
+        
+        <!-- Header - Add flex for cursor alignment -->
+        <h1 class="text-4xl md:text-5xl text-center text-black mb-6 flex items-center justify-center">
+            <span>PIXEL TO-DO</span>
+        </h1>
+
+        <!-- Input Form -->
+        <div class="flex space-x-3 mb-6">
+            <input 
+                type="text" 
+                id="taskInput" 
+                class="pixel-input w-full p-2 text-black bg-white" 
+                placeholder="New task..."
+            >
+            <button id="addTaskBtn" class="pixel-button bg-blue-500 hover:bg-blue-400 text-white flex-shrink-0">
+                Add
+            </button>
+        </div>
+
+        <!-- Task List -->
+        <div id="taskListContainer" class="bg-white p-4 border-4 border-black">
+            <ul id="taskList">
+                <!-- Tasks will be added here by JavaScript -->
+                <!-- 
+                Example list item structure:
+                <li class="pixel-item flex justify-between items-center py-3">
+                    <span class="text-black">Example Task</span>
+                    <button class="pixel-delete-btn flex-shrink-0 ml-4">
+                        X
+                    </button>
+                </li> 
+                -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Get DOM elements
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+
+        // --- Function to add a new task ---
+        function addTask() {
+            const taskText = taskInput.value.trim();
+
+            // Do nothing if input is empty
+            if (taskText === "") {
+                return;
+            }
+
+            // 1. Create the list item
+            const li = document.createElement('li');
+            li.className = 'pixel-item flex justify-between items-center py-3';
+
+            // 2. Create the task text span
+            const taskSpan = document.createElement('span');
+            taskSpan.className = 'text-black';
+            taskSpan.textContent = taskText;
+
+            // 3. Create the delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'pixel-delete-btn';
+            deleteBtn.innerHTML = 'X'; // Changed from &times;
+
+            // 4. Add click event to delete button
+            deleteBtn.addEventListener('click', function() {
+                deleteTask(li);
+            });
+
+            // 5. Assemble the list item
+            li.appendChild(taskSpan);
+            li.appendChild(deleteBtn);
+
+            // 6. Add the list item to the task list
+            taskList.appendChild(li);
+
+            // 7. Clear the input field
+            taskInput.value = "";
+        }
+
+        // --- Function to delete a task ---
+        function deleteTask(taskItem) {
+            taskList.removeChild(taskItem);
+        }
+
+        // --- Event Listeners ---
+
+        // Add task on button click
+        addTaskBtn.addEventListener('click', addTask);
+
+        // Add task on 'Enter' key press
+        taskInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                addTask();
+            }
+        });
+    </script>
+
+</body>
+</html>
+
